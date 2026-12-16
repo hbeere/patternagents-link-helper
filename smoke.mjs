@@ -74,9 +74,11 @@ async function connect(port, origin = ORIGIN) {
     waiting.delete(message.id);
   };
   const closed = new Promise(resolve => (socket.onclose = ({code}) => resolve(code)));
-  socket.onerror = () => {};
   const opened = new Promise(resolve => (socket.onopen = () => resolve(true)));
-  if ((await within(Promise.race([opened, closed]), `connecting as ${origin}`)) !== true) return {closed: await closed};
+  // Node 22 reports a refused handshake as an error with no close event after it.
+  const failed = new Promise(resolve => (socket.onerror = () => resolve(1006)));
+  const outcome = await within(Promise.race([opened, closed, failed]), `connecting as ${origin}`);
+  if (outcome !== true) return {closed: outcome};
 
   let nextId = 1;
   const send = message => socket.send(typeof message === 'string' ? message : JSON.stringify(message));
