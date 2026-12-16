@@ -17,6 +17,7 @@ const BINARY = flags.binary
   ?? fileURLToPath(new URL(`./build/link-helper${WINDOWS ? '.exe' : ''}`, import.meta.url));
 const ORIGIN = 'http://localhost:3000';
 const children = new Set();
+const helperLogs = new Map(); // By port, printed on failure.
 
 async function freePort() {
   const server = createServer().listen(0, '127.0.0.1');
@@ -37,6 +38,7 @@ async function startHelperOn(port, ...args) {
   child.stderr.on('data', chunk => (log += chunk));
   await until(() => log.includes('listening') || child.exitCode !== null, () => `helper did not start: ${log}`);
   assert.equal(child.exitCode, null, `helper did not start: ${log}`);
+  helperLogs.set(port, () => log);
   return {port, child, log: () => log};
 }
 
@@ -48,6 +50,16 @@ async function until(check, describe, timeoutMs = 5000) {
     if (Date.now() > deadline) throw new Error(describe());
     await sleep(50);
   }
+}
+
+// Fails with a stack trace instead of hanging when an event never comes.
+async function within(promise, what, timeoutMs = 10000) {
+  const late = Symbol();
+  const timeout = new AbortController();
+  const result = await Promise.race([promise, sleep(timeoutMs, late, {signal: timeout.signal}).catch(() => {})]);
+  timeout.abort();
+  if (result === late) throw new Error(`timed out: ${what}`);
+  return result;
 }
 
 // Resolves to an open client, or to {closed: code} when the helper refuses the connection.
@@ -64,7 +76,7 @@ async function connect(port, origin = ORIGIN) {
   const closed = new Promise(resolve => (socket.onclose = ({code}) => resolve(code)));
   socket.onerror = () => {};
   const opened = new Promise(resolve => (socket.onopen = () => resolve(true)));
-  if ((await Promise.race([opened, closed])) !== true) return {closed: await closed};
+  if ((await within(Promise.race([opened, closed]), `connecting as ${origin}`)) !== true) return {closed: await closed};
 
   let nextId = 1;
   const send = message => socket.send(typeof message === 'string' ? message : JSON.stringify(message));
@@ -76,7 +88,7 @@ async function connect(port, origin = ORIGIN) {
     assert(state, `no reply to sample ${id}`);
     return state;
   };
-  return {send, sample, changes: () => changes, whenClosed: closed, close: () => (socket.close(), closed)};
+  return {send, sample, changes: () => changes, whenClosed: closed, close: () => (socket.close(), within(closed, 'closing'))};
 }
 
 async function offlineSmoke() {
@@ -120,7 +132,7 @@ async function offlineSmoke() {
   assert(Math.abs((await client.sample()).bpm - 90) < 0.01, 'invalid messages must change nothing');
 
   const second = await connect(port);
-  assert.equal(second.closed ?? (await second.whenClosed), 4000, 'a second client must be refused');
+  assert.equal(second.closed ?? (await within(second.whenClosed, 'refusing a second client')), 4000, 'a second client must be refused');
   await client.sample();
 
   client.send({type: 'playing', playing: true});
@@ -138,16 +150,16 @@ async function offlineSmoke() {
 
   // Stop with a client attached, then restart on the same port, as a person would.
   child.kill('SIGTERM');
-  const [code] = await once(child, 'exit');
+  const [code] = await within(once(child, 'exit'), 'SIGTERM');
   if (!WINDOWS) assert.equal(code, 0, log()); // Windows has no SIGTERM: kill() ends the process at once.
-  await next.whenClosed;
+  await within(next.whenClosed, 'the client noticing that the helper ended');
   const restarted = await startHelperOn(port, '--offline');
   await (await (await connect(port)).sample());
   if (!flags.binary) { // The desktop apps show a dialog here instead.
     await assert.rejects(startHelperOn(port, '--offline'), /cannot listen/);
     for (const bad of [['--port', '0'], ['--port', '70000'], ['--allow-origin', 'app.example.com'], ['--nonsense']]) {
       const refused = spawn(BINARY, bad, {stdio: 'ignore'});
-      assert.equal((await once(refused, 'exit'))[0], 1, bad.join(' '));
+      assert.equal((await within(once(refused, 'exit'), bad.join(' ')))[0], 1, bad.join(' '));
     }
   }
   restarted.child.kill();
@@ -403,6 +415,9 @@ try {
     await linkSmoke();
     console.log('link smoke passed');
   }
+} catch (error) {
+  for (const [port, log] of helperLogs) console.error(`--- last log lines of the helper on ${port}\n${log().split('\n').slice(-12).join('\n')}`);
+  throw error;
 } finally {
   for (const child of children) child.kill();
 }

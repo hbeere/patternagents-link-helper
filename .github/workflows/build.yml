@@ -25,13 +25,17 @@ jobs:
         shell: pwsh
         run: ./build.ps1
       - name: Offline smoke, terminal version
+        timeout-minutes: 4
         run: node smoke.mjs
       - name: Offline smoke, tray app
+        timeout-minutes: 4
         run: node smoke.mjs --binary "build/PatternAgents Link Helper.exe"
       - name: Tray app lifetime and dialogs
         shell: powershell
+        timeout-minutes: 4
         run: ./smoke-tray.ps1
       - name: Real Link between two helpers
+        timeout-minutes: 5
         run: node smoke.mjs --link
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
