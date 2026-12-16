@@ -50,7 +50,8 @@ Invoke-Checked cl ($common + @('/c', 'src/server.cpp', '/Fobuild/server.obj', '/
     '/experimental:external', '/external:W0', "/external:I$sdk/include", "/external:I$asio"))
 Invoke-Checked cl ($common + @('/c', 'src/main.cpp', '/Fobuild/main.obj'))
 Invoke-Checked cl ($common + @('/c', 'src/app_win.cpp', '/Fobuild/app_win.obj'))
-Invoke-Checked rc @('/nologo', "/dVERSION_NUMBERS=$($version.Replace('.', ',')),0", "/dVERSION_TEXT=\`"$version\`"", '/fobuild/app.res', 'src/app.rc')
+Set-Content build/version.h "#define VERSION_NUMBERS $($version.Replace('.', ',')),0`n#define VERSION_TEXT `"$version`""
+Invoke-Checked rc @('/nologo', '/ibuild', '/fobuild/app.res', 'src/app.rc')
 
 $core = @('build/server.obj', 'build/protocol.obj', 'avrt.lib', 'winmm.lib')
 Invoke-Checked link (@('/nologo', '/SUBSYSTEM:CONSOLE', '/OUT:build/link-helper.exe', 'build/main.obj') + $core)

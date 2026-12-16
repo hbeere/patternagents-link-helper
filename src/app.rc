@@ -2,10 +2,11 @@
 #include <winver.h>
 #include <winuser.h>
 
+#include "version.h" // Written by build.ps1: VERSION_NUMBERS (1,0,0,0) and VERSION_TEXT ("1.0.0").
+
 1 ICON "../assets/app.ico"
 1 RT_MANIFEST "app.manifest"
 
-// build.ps1 defines VERSION_NUMBERS (1,0,0,0) and VERSION_TEXT ("1.0.0").
 VS_VERSION_INFO VERSIONINFO
 FILEVERSION VERSION_NUMBERS
 PRODUCTVERSION VERSION_NUMBERS
