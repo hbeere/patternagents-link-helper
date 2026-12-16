@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#include <winver.h>
+#include <winuser.h>
+
+1 ICON "../assets/app.ico"
+1 RT_MANIFEST "app.manifest"
+
+// build.ps1 defines VERSION_NUMBERS (1,0,0,0) and VERSION_TEXT ("1.0.0").
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION VERSION_NUMBERS
+PRODUCTVERSION VERSION_NUMBERS
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "PatternAgents"
+      VALUE "FileDescription", "PatternAgents Link Helper"
+      VALUE "FileVersion", VERSION_TEXT
+      VALUE "InternalName", "link-helper"
+      VALUE "LegalCopyright", "GPL v2 or later. Uses Ableton Link."
+      VALUE "OriginalFilename", "PatternAgents Link Helper.exe"
+      VALUE "ProductName", "PatternAgents Link Helper"
+      VALUE "ProductVersion", VERSION_TEXT
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

@@ -1,0 +1,31 @@
+PatternAgents Link Helper for Mac
+
+This small app lets PatternAgents (in Chrome) play in time with Ableton Live and
+other apps that use Ableton Link. It needs macOS 11 or later.
+
+FIRST TIME
+1. Drag "PatternAgents Link Helper" into your Applications folder.
+2. Double-click it. macOS says it could not verify the app, because the app is not
+   registered with Apple. Click Done. Do not click Move to Trash.
+3. Open System Settings > Privacy & Security, scroll down to the message about
+   "PatternAgents Link Helper", and click Open Anyway. Confirm with your password.
+   (On macOS 14 or earlier you can instead Control-click the app and choose Open.)
+4. A message says the Link helper is running. Its chain-link icon is in the menu
+   bar at the top right of the screen.
+
+EVERY TIME
+1. Open the Link helper and leave it running.
+2. In Live, turn on Link (the Link button near the tempo; if it is not there, turn
+   on "Show Link Toggle" in Live's settings under Link, Tempo & MIDI).
+3. In Chrome, open https://www.halimbeere.com/patternagents/
+   and click "Connect to Link helper".
+4. If macOS or Chrome asks to allow access to your local network or to apps on this
+   computer, click Allow.
+
+To quit, click the chain-link icon and choose Quit Link Helper.
+
+HELP AND SOURCE CODE
+https://github.com/hbeere/patternagents-link-helper
+
+Free software under the GNU General Public License, version 2 or later, with no
+warranty. See LICENSE.txt and THIRD-PARTY-NOTICES.txt.

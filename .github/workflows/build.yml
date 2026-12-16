@@ -1,0 +1,88 @@
+name: Build
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        shell: pwsh
+        run: ./build.ps1
+      - name: Offline smoke, terminal version
+        run: node smoke.mjs
+      - name: Offline smoke, tray app
+        run: node smoke.mjs --binary "build/PatternAgents Link Helper.exe"
+      - name: Tray app lifetime and dialogs
+        shell: powershell
+        run: ./smoke-tray.ps1
+      - name: Real Link between two helpers
+        run: node smoke.mjs --link
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: dist/*.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: tray-smoke-picture
+          path: build/tray-smoke.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Mac minutes cost ten times as much in a private repository, so not on every push.
+  macos:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ./build.sh
+      - run: node smoke.mjs
+      - run: node smoke.mjs --binary "build/PatternAgents Link Helper.app/Contents/MacOS/PatternAgents Link Helper"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mac
+          path: dist/*.zip
+          if-no-files-found: error
+
+  # Only a draft. A person checks it and publishes it.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: '{windows,mac}'
+          merge-multiple: true
+          path: dist
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: >-
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag
+          --title "PatternAgents Link Helper $TAG" --generate-notes
+          dist/PatternAgents-Link-Helper-mac.zip dist/PatternAgents-Link-Helper-windows.zip
