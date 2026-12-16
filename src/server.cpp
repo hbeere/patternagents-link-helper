@@ -412,14 +412,14 @@ struct Server::Impl : Owner
 #ifdef _WIN32
     // SO_REUSEADDR on Windows would let two programs share the port.
     const BOOL exclusive = TRUE;
-    ::setsockopt(mAcceptor.native_handle(),
+    const SOCKET native = mAcceptor.native_handle();
+    ::setsockopt(native,
                  SOL_SOCKET,
                  SO_EXCLUSIVEADDRUSE,
                  reinterpret_cast<const char*>(&exclusive),
                  sizeof exclusive);
     // The browser that "Open PatternAgents" starts must not inherit the socket and keep the port.
-    ::SetHandleInformation(
-      reinterpret_cast<HANDLE>(mAcceptor.native_handle()), HANDLE_FLAG_INHERIT, 0);
+    ::SetHandleInformation(reinterpret_cast<HANDLE>(native), HANDLE_FLAG_INHERIT, 0);
 #else
     // Allows restarting while the previous run's connections are in TIME_WAIT.
     mAcceptor.set_option(tcp::acceptor::reuse_address(true), error);
