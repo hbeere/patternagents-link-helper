@@ -2,6 +2,7 @@ PatternAgents Link Helper is built from its own source code and two other projec
 The complete source is this repository plus the Ableton Link commit named in the
 LINK_COMMIT file, which pins Asio too:
 https://github.com/hbeere/patternagents-link-helper
+This copy: @BUILD@
 
 ------------------------------------------------------------------------------
 Ableton Link  https://github.com/Ableton/link

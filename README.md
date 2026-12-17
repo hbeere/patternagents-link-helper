@@ -33,6 +33,9 @@ you before opening it. Only continue if you downloaded it from this page.
 3. A message says the Link helper is running. Its chain-link icon is at the bottom right of the screen,
    perhaps behind the small **^** arrow.
 
+Some new Windows 11 computers have **Smart App Control** turned on. It blocks this app and offers no
+*Run anyway*. We don't suggest turning it off for this. Use *MIDI clock* in PatternAgents instead.
+
 ## Play with Live
 
 1. Open the Link helper and leave it running. It does not start by itself when you log in.
@@ -166,6 +169,7 @@ same machine, which can send any origin.
 | Broken framing | 1002 |
 | Text that is not UTF-8 | 1007 |
 | More than 64 KiB of unread replies | Disconnected |
+| No answer to pings for about 15 seconds | Disconnected |
 
 ## License
 

@@ -27,6 +27,9 @@ constexpr double kMinBpm = 20.0; // Link clamps to this range; reject rather tha
 constexpr double kMaxBpm = 999.0;
 constexpr auto kHandshakeTimeout = std::chrono::seconds(5);
 constexpr auto kClosingTimeout = std::chrono::seconds(2);
+// Browsers answer pings even for a hidden or frozen tab, so silence means the client is gone.
+constexpr auto kPingInterval = std::chrono::seconds(5);
+constexpr int kMaxSilentPings = 2;
 constexpr size_t kMaxUnsentBytes = 65536; // A client this far behind has stopped reading.
 constexpr int kCloseBusy = 4000; // Application-range close code: another client is active.
 
@@ -208,6 +211,30 @@ private:
     });
   }
 
+  // Frees the slot when a client vanishes without closing its connection.
+  void keepAlive()
+  {
+    mDeadline.expires_after(kPingInterval);
+    mDeadline.async_wait([self = shared_from_this()](std::error_code error) {
+      if (error || self->mState != State::Open)
+      {
+        return;
+      }
+      if (self->mSilentPings >= kMaxSilentPings)
+      {
+        logLine("dropped a client that stopped answering");
+        self->kill();
+        return;
+      }
+      ++self->mSilentPings;
+      self->write(protocol::frame(protocol::kPing, {}));
+      if (self->mState == State::Open)
+      {
+        self->keepAlive();
+      }
+    });
+  }
+
   void read()
   {
     mSocket.async_read_some(
@@ -249,6 +276,7 @@ private:
     }
     else if (mState == State::Open)
     {
+      mSilentPings = 0;
       mReader.append(bytes);
       readFrames();
     }
@@ -272,7 +300,7 @@ private:
       return;
     }
     mState = State::Open;
-    mDeadline.cancel();
+    keepAlive(); // Replaces the handshake deadline.
     if (!mOwner.claim(shared_from_this()))
     {
       logLine("refused a second client");
@@ -374,6 +402,7 @@ private:
   tcp::socket mSocket;
   asio::steady_timer mDeadline;
   State mState = State::Handshake;
+  int mSilentPings = 0; // Pings sent since the client was last heard from.
   std::array<char, 4096> mChunk;
   std::string mRequest;
   protocol::FrameReader mReader;

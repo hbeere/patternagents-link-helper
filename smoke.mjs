@@ -336,6 +336,16 @@ async function abuseSmoke() {
   await first.sample();
   await first.close();
 
+  // A client that vanished without closing gives up its slot. One that answers pings keeps it.
+  const gone = await open(port);
+  await gone.untilEnded('client that ignores pings', 20000);
+  assert(gone.received().includes(Buffer.from([0x89, 0])), 'no ping');
+  gone.socket.destroy();
+  const idle = await connect(port);
+  await sleep(17000);
+  await idle.sample();
+  await idle.close();
+
   // A client that never reads is dropped instead of filling memory.
   const deaf = await open(port);
   deaf.socket.pause();

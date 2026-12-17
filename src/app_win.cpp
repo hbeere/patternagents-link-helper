@@ -6,6 +6,7 @@
 #include <windows.h>
 
 #include <commctrl.h>
+#include <objbase.h>
 #include <shellapi.h>
 
 #include <cstdlib>
@@ -36,7 +37,13 @@ std::wstring wide(const std::string& text)
 
 void openPatternAgents()
 {
+  // Shell handlers may need COM, and this can run on the welcome dialog's thread.
+  const HRESULT com = ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
   ::ShellExecuteW(nullptr, L"open", wide(text::kUrl).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+  if (SUCCEEDED(com))
+  {
+    ::CoUninitialize();
+  }
 }
 
 // Offers to open PatternAgents. Returns true if "Don't show this again" was ticked.
@@ -156,6 +163,15 @@ LRESULT CALLBACK windowProcedure(HWND window, UINT message, WPARAM wParam, LPARA
   }
 }
 
+// Windows 11 may slow down a program without a visible window. Replies are timing samples, so opt out.
+void keepFullSpeed()
+{
+  PROCESS_POWER_THROTTLING_STATE state{};
+  state.Version = PROCESS_POWER_THROTTLING_CURRENT_VERSION;
+  state.ControlMask = PROCESS_POWER_THROTTLING_EXECUTION_SPEED; // StateMask 0: never throttle.
+  ::SetProcessInformation(::GetCurrentProcess(), ProcessPowerThrottling, &state, sizeof state);
+}
+
 } // namespace
 
 int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int)
@@ -166,6 +182,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int)
     ::MessageBoxA(nullptr, options.message.c_str(), text::kAppName, MB_OK);
     return options.exitStatus;
   }
+
+  keepFullSpeed();
 
   // Only used to word the message below. The port decides who runs.
   ::CreateMutexW(nullptr, FALSE, kWindowClass);

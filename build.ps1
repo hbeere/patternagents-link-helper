@@ -56,10 +56,12 @@ Invoke-Checked rc @('/nologo', '/ibuild', '/fobuild/app.res', 'src/app.rc')
 $core = @('build/server.obj', 'build/protocol.obj', 'avrt.lib', 'winmm.lib')
 Invoke-Checked link (@('/nologo', '/SUBSYSTEM:CONSOLE', '/OUT:build/link-helper.exe', 'build/main.obj') + $core)
 Invoke-Checked link (@('/nologo', '/SUBSYSTEM:WINDOWS', '/MANIFEST:NO', "/OUT:build/$name.exe", 'build/app_win.obj', 'build/app.res',
-    'user32.lib', 'shell32.lib', 'comctl32.lib', 'advapi32.lib') + $core)
+    'user32.lib', 'shell32.lib', 'comctl32.lib', 'advapi32.lib', 'ole32.lib') + $core)
 
 $stage = "build/stage/$name"
 $zip = 'dist/PatternAgents-Link-Helper-windows.zip'
+$source = (git describe --always --dirty --abbrev=40 --exclude '*')
+if (-not $source) { throw 'Cannot name the source commit' }
 Remove-Item -Recurse -Force build/stage, $zip -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item "build/$name.exe" $stage
@@ -67,6 +69,7 @@ Copy-Item "build/$name.exe" $stage
 $texts = @{ 'READ ME FIRST.txt' = 'assets/READ-ME-FIRST-windows.txt'; 'LICENSE.txt' = 'LICENSE.md'; 'THIRD-PARTY-NOTICES.txt' = 'THIRD-PARTY-NOTICES.txt' }
 foreach ($text in $texts.GetEnumerator()) {
   $content = [IO.File]::ReadAllText("$PSScriptRoot/$($text.Value)") -replace "`r?`n", "`r`n"
+  $content = $content.Replace('@BUILD@', "version $version, source commit $source, Link commit $commit")
   [IO.File]::WriteAllText("$PSScriptRoot/$stage/$($text.Key)", $content)
 }
 Compress-Archive -Path $stage -DestinationPath $zip

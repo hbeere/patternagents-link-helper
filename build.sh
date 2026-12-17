@@ -56,12 +56,14 @@ codesign --force --sign - "$APP" # Ad hoc: Apple silicon requires a signature. N
 
 STAGE="build/stage/$NAME"
 ZIP=dist/PatternAgents-Link-Helper-mac.zip
+SOURCE=$(git describe --always --dirty --abbrev=40 --exclude '*')
 rm -rf build/stage build/unzipped "$ZIP"
 mkdir -p "$STAGE"
 ditto "$APP" "$STAGE/$NAME.app"
 cp assets/READ-ME-FIRST-mac.txt "$STAGE/READ ME FIRST.txt"
 cp LICENSE.md "$STAGE/LICENSE.txt"
-cp THIRD-PARTY-NOTICES.txt "$STAGE/"
+sed "s/@BUILD@/version $VERSION, source commit $SOURCE, Link commit $LINK_COMMIT/" THIRD-PARTY-NOTICES.txt \
+  >"$STAGE/THIRD-PARTY-NOTICES.txt"
 ditto -c -k --norsrc --noextattr --keepParent "$STAGE" "$ZIP"
 
 # The zip is what ships, so check that.

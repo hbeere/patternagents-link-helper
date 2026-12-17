@@ -7,7 +7,8 @@ FIRST TIME
 1. Right-click the zip you downloaded, choose Extract All, and open the new folder.
 2. Double-click "PatternAgents Link Helper". Windows may say "Windows protected your
    PC", because the app is not registered with Microsoft. Click More info, then
-   Run anyway.
+   Run anyway. If there is no Run anyway, Smart App Control is blocking the app:
+   see the help page below.
 3. A message says the Link helper is running. Its chain-link icon is at the bottom
    right of the screen. It may be behind the small ^ arrow.
 
